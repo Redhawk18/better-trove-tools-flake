@@ -37,22 +37,19 @@ let
 
   pythonEnv = python.withPackages (
     ps: with ps; [
+      binary-reader
+      eel
+
       aiofiles
       aiohttp
       bottle
-      eel # provided by the overlay in this repo's flake.nix
       gevent
       pydantic
       pywebview
       requests
       toml
       vdf
-      binary-reader # provided by the overlay in this repo's flake.nix
-      # GTK/WebKit backend so pywebview opens a real window instead of falling
-      # back to the browser.
       pygobject3
-      # tkinter powers the native folder/file pickers; without it the "Browse"
-      # buttons silently no-op.
       tkinter
     ]
   );
@@ -65,9 +62,6 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "AallynReed";
     repo = "BetterTroveTools";
     tag = finalAttrs.version;
-    # The only hash that still needs filling — it's a GitHub NAR hash, so use:
-    #   nix run nixpkgs#nurl -- https://github.com/AallynReed/BetterTroveTools 2026.07.03
-    # and paste the result here (replacing this whole `src` block is fine).
     hash = "sha256-P2ksCisDyUB0+ELYqEYFkqi/vs5rxO/I6J34aabHLQs=";
   };
 
@@ -80,17 +74,14 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [
     gtk3
     webkitgtk_4_1
-    # webkitgtk doesn't propagate libsoup's Soup-3.0 typelib, which pywebview's
-    # GTK backend requires; without it the backend fails to import and pywebview
-    # silently falls back to Qt (which has no working platform plugin → crash).
     libsoup_3
     glib-networking
-  ] ++ gstPlugins;
+  ]
+  ++ gstPlugins;
 
   dontConfigure = true;
   dontBuild = true;
 
-  # We build our own wrapper and feed it gappsWrapperArgs, so don't auto-wrap.
   dontWrapGApps = true;
 
   installPhase = ''
@@ -115,6 +106,7 @@ stdenv.mkDerivation (finalAttrs: {
       --prefix GI_TYPELIB_PATH : "$GI_TYPELIB_PATH" \
       --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${lib.makeSearchPath "lib/gstreamer-1.0" gstPlugins}" \
       --set-default PYWEBVIEW_GUI gtk \
+      --set-default GDK_BACKEND x11 \
       --add-flags "$appdir/main.py" \
       --chdir "$appdir"
 
