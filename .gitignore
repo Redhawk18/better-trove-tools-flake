@@ -1,0 +1,6 @@
+# Nix / Flakes build artifacts
+result
+result-*
+
+# Persistent direnv state (if using nix-direnv)
+.direnv/
